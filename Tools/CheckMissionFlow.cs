@@ -35,14 +35,14 @@ public static class CheckMissionFlow
                 {
                     Require(f.State==MissionState.MainMenu&&Time.timeScale==0&&!MissionFlowController.InputAllowed,"Default menu did not lock gameplay.");
                     float health=d.vitals.Health;d.vitals.ReceiveDamage(20,null);Require(d.vitals.Health==health&&!d.ShootFromView(),"Menu permits firing or damage.");
-                    Capture("MainMenu");Capture("MainMenu_4x3",1024,768);Click("CONTROLS");Require(f.State==MissionState.Controls,"Main-menu controls did not open.");Capture("Controls");Click("BACK");Require(f.State==MissionState.MainMenu,"Controls did not return to main menu.");
+                    Capture("MainMenu");Capture("MainMenu_4x3",1024,768);Click("FIELD MANUAL");Require(f.State==MissionState.Controls,"Main-menu controls did not open.");Capture("Controls");Click("BACK");Require(f.State==MissionState.MainMenu,"Controls did not return to main menu.");
                     Pass("title menu, clickable buttons, controls/back, and gameplay/damage lock");step=1;
                 }
                 else if(step==1)
                 {
                     if(f.State==MissionState.MainMenu){Click("START MISSION");at=Time.unscaledTime;return;}
                     Require(f.State==MissionState.Introduction&&!MissionFlowController.InputAllowed&&Time.timeScale==0,"Introduction is not isolated.");
-                    Capture("Introduction");Click("SKIP INTRO  /  SPACE");step=2;
+                    Capture("Introduction");Click("SKIP  /  SPACE");step=2;
                 }
                 else if(step==2)
                 {
@@ -53,7 +53,7 @@ public static class CheckMissionFlow
                 else if(step==3)
                 {
                     Require(f.State==MissionState.Paused&&Time.time==pausedClock&&f.MissionSeconds==pausedRun&&!d.ShootFromView(),"Pause does not freeze world, mission clock and firing.");
-                    Capture("Pause");Click("CONTROLS");step=31;
+                    Capture("Pause");Click("FIELD MANUAL");step=31;
                 }
                 else if(step==31){Require(f.State==MissionState.Controls&&Time.timeScale==0,"Pause controls resumed world.");Click("BACK");step=32;}
                 else if(step==32)
@@ -81,7 +81,7 @@ public static class CheckMissionFlow
                 }
                 else if(step==7)
                 {
-                    if(!d.boss.CoreExposed){Require(Time.unscaledTime-at<8,"Boss core failed to open.");return;}
+                    if(!d.boss.CoreExposed){Require(Time.unscaledTime-at<26,"Boss core failed to open after the bloom scene.");return;}
                     d.boss.DamagePart(RiftPart.Core,9999);step=8;
                 }
                 else if(step==8)
@@ -107,7 +107,7 @@ public static class CheckMissionFlow
                     var guards=UnityEngine.Object.FindAnyObjectByType<Skybreak.Warden.CrystalWardenEncounter>();
                     Require(guards.wardens.All(w=>w.Alive)&&d.boss.LeftHealth>0&&d.boss.CoreHealth>0&&d.vitals.Health==100,"Restart did not restore actors.");
                     Require(UnityEngine.Object.FindObjectsByType<MissionFlowController>().Length==1&&UnityEngine.Object.FindObjectsByType<EventSystem>().Length==1,"Restart duplicated mission services.");
-                    Pass("Play Again reloads a fresh mission, restores all actors, and creates one UI/event system");Click("SKIP INTRO  /  SPACE");step=11;
+                    Pass("Play Again reloads a fresh mission, restores all actors, and creates one UI/event system");Click("SKIP  /  SPACE");step=11;
                 }
                 else if(step==11){d.vitals.ReceiveDamage(999,null);step=12;}
                 else if(step==12)

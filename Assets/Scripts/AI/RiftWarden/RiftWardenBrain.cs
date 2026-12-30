@@ -10,7 +10,10 @@ using UnityEngine.AI;
 
 namespace Skybreak.AI.RiftWarden
 {
-    public enum RiftAction { Dormant, Pursue, Cannon, Slash, DoubleTeleport, BreakLeft, BreakRight, CoreOpen, CoreTeleport, Slam, Recover, Dying, Defeated }
+    public enum RiftAction { Dormant, Pursue, Cannon, Slash, DoubleTeleport, BreakLeft, BreakRight, CoreOpen, CoreTeleport, Slam, Recover, Dying, Defeated,
+        // The crystal form's attacks (Crystal/RiftWardenCrystalForm.cs)
+        CrystalVolley, PetalStorm, CrystalRift, CrystalSweep,
+        Staggered }
     // The Rift Warden's agent program (Docs/IS/AgentDesign/RiftWarden/RIFT_WARDEN_AI_DESIGN.md).
     //   RiftPerception - sight and memory of the player (layer 1)
     //   RiftPlayerModel - this player's velocity, range, strafe habit and answers to each attack (layer 1)
@@ -21,7 +24,7 @@ namespace Skybreak.AI.RiftWarden
     //                      healer, cut off the player's escape (layer 5)
     //   RiftUtility    - attack scores and the selection rule (decision layer)
     //   this class     - orchestration and execution: the attack state machine with its animation-timed markers
-    public sealed class RiftWardenBrain : MonoBehaviour
+    public sealed partial class RiftWardenBrain : MonoBehaviour
     {
         public Transform player;
         public DamageSink playerVitals;
@@ -96,11 +99,15 @@ namespace Skybreak.AI.RiftWarden
             if (player != null && playerVitals == null) playerVitals = player.GetComponent<DamageSink>();
             healer = FindAnyObjectByType<Skybreak.AI.Relay.RelayBrain>();
             presenter.Play("RW_Idle", true); motor.Stop(); if (returnPoint != null) returnPoint.SetPowered(false);
+            if (GetComponent<RiftCrystalFx>() == null) gameObject.AddComponent<RiftCrystalFx>().brain = this;
         }
         public void Activate() { if (active || Defeated) return; active = true; Enter(RiftAction.Pursue); }
-        public void DamagePart(RiftPart part, float amount)
+        public void DamagePart(RiftPart part, float amount) => DamagePart(part, amount, false);
+        /// <summary>A hit that pierces is not weakened by the crystal around the core (the Sunlance).</summary>
+        public void DamagePart(RiftPart part, float amount, bool pierces)
         {
             if (!CanDamage(part) || amount <= 0 || float.IsNaN(amount) || float.IsInfinity(amount)) return;
+            if (part == RiftPart.Core && CrystalForm && !pierces) amount *= crystalArmour;
             model.ObservePartDamage(part, Mathf.Min(amount, PartHealth(part)), Time.time);   // damage actually taken, not overkill
             if (part == RiftPart.LeftArm) LeftHealth = Mathf.Max(0, LeftHealth - amount);
             if (part == RiftPart.RightArm) RightHealth = Mathf.Max(0, RightHealth - amount);
@@ -118,7 +125,7 @@ namespace Skybreak.AI.RiftWarden
             ApplyHealthTuning(); LeftHealth = armMaximum; RightHealth = armMaximum; CoreHealth = coreMaximum;
             leftArm.enabled = rightArm.enabled = true; leftTarget.GetComponent<Collider>().enabled = rightTarget.GetComponent<Collider>().enabled = coreTarget.GetComponent<Collider>().enabled = true;
             cannonReady = bladeReady = teleportReady = slamReady = 0; Action = RiftAction.Dormant; clock = 0; perception.Reset(); model.Reset(); learner.Reset(); rng = new System.Random(3062);
-            director.Reset(); healerPunishReady = 0; HealerPunishments = 0; cannonTarget = null;
+            director.Reset(); healerPunishReady = 0; HealerPunishments = 0; BodyHits = Staggers = 0; cannonTarget = null; ResetCrystal();
             signals.Clear(); motor.Stop(); presenter.Play("RW_Idle", true); if (returnPoint != null) returnPoint.SetPowered(false);
         }
         void Update()
@@ -128,6 +135,7 @@ namespace Skybreak.AI.RiftWarden
             float dt = Time.deltaTime;
             if (!active && autoActivate && Planar(player.position, arenaCentre) < activationDistance && Planar(player.position, arenaCentre) < arenaRadius + 2) Activate();
             if (!active) { presenter.Advance(dt); return; }
+            if (arts != null) arts.Tick(dt);       // crystals already in the air fly on whatever he does next
             if (playerVitals != null && !playerVitals.Alive && Action != RiftAction.Dying && !Defeated)
             { motor.Stop(); signals.Clear(); return; }
             bool visible = perception.Sense(transform, player, Time.time, T.perceptionInterval);
@@ -147,6 +155,7 @@ namespace Skybreak.AI.RiftWarden
                     if (decisionsEnabled && Time.time >= nextDecision) { nextDecision = Time.time + T.decisionInterval; Choose(visible); }
                     if (Action == RiftAction.Pursue)
                     {
+                        if (CrystalForm) { if (visible) Face(player.position, dt); if (visible && Time.time < nextDecision && Time.time < breatherUntil) Walk(dt); }
                         string clip = motor.Agent.velocity.sqrMagnitude > .04f ? (CoreExposed ? "RW_CoreWalk" : "RW_Walk") : (CoreExposed ? "RW_CoreIdle" : "RW_Idle");
                         if (!presenter.CurrentClip.EndsWith(clip)) presenter.Play(clip, true);
                     }
@@ -191,7 +200,7 @@ namespace Skybreak.AI.RiftWarden
                     if (clock >= 1.4f) AfterBreak();
                     break;
                 case RiftAction.CoreOpen:
-                    if (Mark(1.5f)) { CoreExposed = true; if (audioCues != null) audioCues.Play(CombatSound.CoreOpen); }
+                    if (Mark(1.5f)) { CoreExposed = true; WakeCrystal(); if (audioCues != null) audioCues.Play(CombatSound.CoreOpen); }
                     if (clock >= 2) Enter(RiftAction.Pursue);
                     break;
                 case RiftAction.CoreTeleport:
@@ -206,9 +215,18 @@ namespace Skybreak.AI.RiftWarden
                     if (Mark(1.5f)) { model.EndResponse(RiftAttackKind.Slam, player.position); learner.Record(RiftAttackKind.Slam, attackBand, AreaDamage(lockedAim, T.slamRadius, T.meleeDamageFraction, false)); }
                     if (clock >= 3) Enter(RiftAction.Recover);
                     break;
+                case RiftAction.CrystalVolley:
+                case RiftAction.PetalStorm:
+                case RiftAction.CrystalRift:
+                case RiftAction.CrystalSweep:
+                    CrystalUpdate(dt);
+                    break;
                 case RiftAction.Recover:
                     FaceShielded(dt);
                     if (clock >= (directorEnabled ? director.RecoverSeconds(T.recoverSeconds) : T.recoverSeconds)) Enter(RiftAction.Pursue);
+                    break;
+                case RiftAction.Staggered:
+                    if (clock >= staggerSeconds) { Enter(RiftAction.Pursue); nextDecision = breatherUntil = Time.time + StaggerRest; }
                     break;
                 case RiftAction.Dying:
                     if (Mark(79f / 30) && !notified) { notified = true; if (returnPoint != null) returnPoint.SetPowered(true); if (audioCues != null) audioCues.Play(CombatSound.Defeat); BossDefeated?.Invoke(); }
@@ -221,13 +239,15 @@ namespace Skybreak.AI.RiftWarden
         void Choose(bool visible)
         {
             float range = Planar(transform.position, player.position);
-            if (Planar(player.position, arenaCentre) > arenaRadius + 2) { motor.Stop(); Decision = "Player outside arena / waiting"; return; }
+            if (Planar(player.position, arenaCentre) > arenaRadius + (CrystalForm ? CrystalReach : 2)) { motor.Stop(); Decision = "Player outside arena / waiting"; return; }
             if (!visible)
             {
+                if (CrystalForm) { Search(); return; }
                 bool remembers = perception.Remembers(Time.time, T.memorySeconds);
                 Decision = remembers ? "Investigating last seen position" : "No sight or recent memory / holding";
                 if (remembers) motor.MoveTo(perception.LastSeen, 2); else motor.Stop(); return;
             }
+            if (CrystalForm) { ChooseCrystal(range); return; }
             var scores = RiftUtility.Score(range, LeftHealth, RightHealth, Time.time >= cannonReady, Time.time >= bladeReady, Time.time >= teleportReady, T);
             if (CoreExposed && Time.time >= slamReady) { Enter(RiftAction.CoreTeleport); Decision = "Exposed-core pressure / teleport then warned slam"; return; }
             if (TryPunishHealer(scores.cannon >= 0)) return;
@@ -266,20 +286,24 @@ namespace Skybreak.AI.RiftWarden
             Action = action; clock = previous = 0; damagedCount = 0; landingWarned = false; motor.Stop(); signals.Clear();
             if (player != null) attackBand = RiftAttackLearner.Band(Planar(transform.position, player.position));
             string clip = CoreExposed ? "RW_CoreIdle" : "RW_Idle"; bool loop = true;
+            if (arts != null) arts.DropHovering();
+            Stride(CrystalForm && action == RiftAction.Pursue);
             switch (action)
             {
-                case RiftAction.Pursue: clip = CoreExposed ? "RW_CoreWalk" : "RW_Walk"; nextDecision = Time.time; break;
+                case RiftAction.Pursue: clip = CoreExposed ? "RW_CoreWalk" : "RW_Walk"; nextDecision = Time.time + (CrystalForm ? Breather : 0); breatherUntil = nextDecision; break;
                 case RiftAction.Cannon: clip = "RW_CannonBurst"; cannonReady = Time.time + T.cannonCooldown * Scale; if (cannonTarget == null) cannonTarget = player; if (cannonTarget == player) model.BeginResponse(RiftAttackKind.Cannon, player.position, transform.position); break;
                 case RiftAction.Slash: clip = "RW_BladeSlash"; bladeReady = Time.time + T.bladeCooldown * Scale; lockedAim = player.position; Face(lockedAim, 1); signals.Circle(transform.position, 2.7f, Color.red); model.BeginResponse(RiftAttackKind.Slash, player.position, transform.position); break;
                 case RiftAction.DoubleTeleport: clip = "RW_DoubleTeleportSlash"; teleportReady = Time.time + T.teleportCooldown * Scale; secondRearAt = .18f + T.rearDelay; model.BeginResponse(RiftAttackKind.DoubleTeleport, player.position, transform.position); break;
                 case RiftAction.BreakLeft: clip = "RW_ArmBreakLeft"; break;
                 case RiftAction.BreakRight: clip = "RW_ArmBreakRight"; break;
                 case RiftAction.CoreOpen: clip = "RW_CoreOpen"; break;
+                case RiftAction.Staggered: clip = "RW_ArmBreakLeft"; break;
                 case RiftAction.CoreTeleport: clip = "RW_CoreTeleportOut"; slamReady = Time.time + (directorEnabled ? director.SlamCooldown(T.slamCooldown) : T.slamCooldown); model.BeginResponse(RiftAttackKind.Slam, player.position, transform.position); break;
                 case RiftAction.Slam: clip = "RW_CoreSlam"; lockedAim = GroundPoint(player.position); break;
-                case RiftAction.Dying: clip = "RW_Death"; coreTarget.GetComponent<Collider>().enabled = false; break;
+                case RiftAction.Dying: clip = "RW_Death"; coreTarget.GetComponent<Collider>().enabled = false; if (arts != null) arts.BreakAll(); break;
+                case RiftAction.CrystalVolley: case RiftAction.PetalStorm: case RiftAction.CrystalRift: case RiftAction.CrystalSweep: clip = EnterCrystal(action); break;
             }
-            if (action != RiftAction.Pursue && action != RiftAction.Recover) loop = false;
+            if (action != RiftAction.Pursue && action != RiftAction.Recover && !CrystalAttack) loop = false;
             presenter.Play(clip, loop);
         }
         float Scale => directorEnabled ? director.CooldownScale : 1;

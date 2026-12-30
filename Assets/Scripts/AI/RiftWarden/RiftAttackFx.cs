@@ -291,6 +291,22 @@ namespace Skybreak.AI.RiftWarden
             LightFlash(at, violet, 16, 5, .18f);
         }
 
+        /// <summary>A burst of light and sparks along a direction, for crystals leaving a hand or breaking.</summary>
+        public void CrystalFx(Vector3 at, Vector3 direction, Color colour, float size, int count)
+        {
+            Build();
+            Burst(sparks, at, Quaternion.LookRotation(direction.sqrMagnitude > 1e-4f ? direction : Vector3.up), count, colour, .9f, .75f, 32);
+            Flash(at, colour, size); LightFlash(at, colour, 7 * size, 5, .16f);
+        }
+
+        /// <summary>Dust and light where crystal breaks through the floor.</summary>
+        public void EruptionFx(Vector3 ground)
+        {
+            Build();
+            Burst(smoke, ground + Vector3.up * .15f, Quaternion.Euler(-90, 0, 0), 3, new Color(.42f, .36f, .5f, .45f), .9f, .8f, 50);
+            Burst(sparks, ground + Vector3.up * .1f, Quaternion.Euler(-90, 0, 0), 9, ember, 1, .8f, 35); Flash(ground + Vector3.up * .5f, Color.Lerp(violet, ember, .5f), 2.2f);
+        }
+
         public void PortalFx(Vector3 feet, bool arriving)
         {
             Build();

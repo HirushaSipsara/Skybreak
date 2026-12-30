@@ -95,13 +95,23 @@ namespace Skybreak.LocalCombatLab
             if (!vitals.Alive || jumps >= 2) return false;
             vertical=Mathf.Sqrt(2*22*1.6f);jumps++;if(feedback!=null)feedback.Jump(jumps);return true;
         }
+        Vector3 planar;
+        public float PlanarSpeed=>planar.magnitude;
+        /// <summary>Metres per second squared: Arc takes about a tenth of a second to reach walking speed, and keeps momentum in the air.</summary>
+        public float acceleration = 46, braking = 58, airControl = 20;
         public void MoveCharacter(Vector2 input,bool jump,bool sprint,float dt)
         {
             dt=Mathf.Clamp(dt,0,.05f);bool wasGrounded=capsule.isGrounded;
             if(wasGrounded&&vertical<0){vertical=-2;jumps=0;}
             if(jump)RequestJump();vertical-=22*dt;
-            capsule.Move((transform.TransformDirection(new Vector3(input.x,0,input.y).normalized)*Mathf.Clamp01(input.magnitude)*(sprint?7.6f:4.7f)+Vector3.up*vertical)*dt);
-            if(!wasGrounded&&capsule.isGrounded&&vertical<0&&feedback!=null)feedback.Land();
+            Vector3 wish=transform.TransformDirection(new Vector3(input.x,0,input.y).normalized)*Mathf.Clamp01(input.magnitude)*(sprint?7.6f:4.7f);
+            planar=Vector3.MoveTowards(planar,wish,(wasGrounded?(wish.sqrMagnitude>.01f?acceleration:braking):airControl)*dt);
+            Vector3 before=transform.position;
+            capsule.Move((planar+Vector3.up*vertical)*dt);
+            // Running into a wall uses up the speed, so Arc does not slide off the corner at full pace.
+            if((capsule.collisionFlags&CollisionFlags.Sides)!=0&&dt>0){Vector3 went=(transform.position-before)/dt;went.y=0;if(went.sqrMagnitude<planar.sqrMagnitude)planar=went;}
+            if(!wasGrounded&&capsule.isGrounded&&vertical<0&&feedback!=null&&-vertical>2.6f)feedback.Land(-vertical);
+            if(feedback!=null)feedback.Sprint(sprint&&input.y>.1f);
             if(feedback!=null)feedback.Movement(input,capsule.isGrounded,pitch,dt);
         }
         void LateUpdate()
@@ -121,8 +131,8 @@ namespace Skybreak.LocalCombatLab
             if(IsFirstPerson)
             {
                 cameraView.transform.SetPositionAndRotation(pivot+transform.forward*.08f,rotation);
-                float targetFov=IsScoped?32f:defaultFieldOfView;
-                cameraView.fieldOfView=Mathf.Lerp(cameraView.fieldOfView,targetFov,1-Mathf.Exp(-18f*Time.unscaledDeltaTime));
+                float targetFov=IsScoped?32f:defaultFieldOfView+4.5f*(feedback!=null?feedback.SprintAmount:0);
+                cameraView.fieldOfView=Mathf.Lerp(cameraView.fieldOfView,targetFov,1-Mathf.Exp(-(IsScoped||cameraView.fieldOfView<defaultFieldOfView-1?18f:8f)*Time.unscaledDeltaTime));
                 return;
             }
             cameraView.fieldOfView=Mathf.Lerp(cameraView.fieldOfView,defaultFieldOfView,1-Mathf.Exp(-18f*Time.unscaledDeltaTime));
@@ -152,8 +162,10 @@ namespace Skybreak.LocalCombatLab
             if(!vitals.Alive||!Magazine.BeginReload())return false;
             feedback?.BeginReload();return true;
         }
-        bool Trace(Ray ray,float distance,out RaycastHit first)
+        struct Struck { public Vector3 point; public DamageSink sink; public string name; public bool body; }
+        bool Trace(Ray ray,float distance,out Struck first)
         {
+            first=default;bool any=false;float solid=distance;
             int count = Physics.RaycastNonAlloc(ray, hits, distance, ~0, QueryTriggerInteraction.Ignore);
             Array.Sort(hits, 0, count, HitOrder.Instance);
             for (int i = 0; i < count; i++)
@@ -162,15 +174,23 @@ namespace Skybreak.LocalCombatLab
                 var receiver = hit.collider.GetComponentInParent<DamageSink>();
                 // Actor motor capsules are for movement; anatomical damage colliders take shots.
                 if (receiver == null && hit.collider.gameObject.layer == 8) continue;
-                first=hit;return true;
+                first=new Struck{point=hit.point,sink=receiver,name=hit.collider.name};solid=hit.distance;any=true;break;
             }
-            first=default;return false;
+            // The Warden's body stops a shot as well. An arm or the core anywhere on the line comes first.
+            if(boss!=null&&!(first.sink is RiftDamagePart)&&boss.BodyOnRay(ray,distance,out float along)&&along<solid)
+            { first=new Struck{point=ray.GetPoint(along),name="Rift Warden body",body=true};return true; }
+            return any;
         }
+        /// <summary>The crystal weapon of the last phase, once the mission has set it up.</summary>
+        public Skybreak.Player.Sunlance Lance;
         public void UpdateAim(Ray cameraRay)
         {
-            AimPoint=Trace(cameraRay,80,out var target)?target.point:cameraRay.GetPoint(80);
+            bool found=Trace(cameraRay,80,out var target);AimPoint=found?target.point:cameraRay.GetPoint(80);
+            if(Lance!=null)Lance.Assist(cameraRay,found&&target.sink is CrystalTarget,this);
             feedback?.AimAt(AimPoint);
         }
+        /// <summary>The Sunlance pulls the aim onto his heart when the shot would pass close to it.</summary>
+        public void PullAim(Vector3 point){AimPoint=point;}
         public bool ShootFromView()
         {return ShootInternal(default,true);}
         public bool Shoot(Ray cameraRay)
@@ -178,7 +198,8 @@ namespace Skybreak.LocalCombatLab
         bool ShootInternal(Ray cameraRay,bool useView)
         {
             if(!Skybreak.Player.MissionFlowController.InputAllowed)return false;
-            if(!vitals.Alive)return false;
+            bool lance=Lance!=null&&Lance.Equipped;
+            if(!vitals.Alive||lance&&Lance.Beaming)return false;
             if(!Magazine.TryFire()){if(Magazine.Rounds==0)Reload();return false;}
             Shots++;LastHit="Miss";bool confirmed=false;ShotBlocked=false;
             if(noiseBus!=null)noiseBus.Emit(transform.position,26,Skybreak.Warden.WardenNoiseKind.Gunshot);
@@ -192,17 +213,20 @@ namespace Skybreak.LocalCombatLab
             Vector3 barrel=ShotOrigin-cameraView.transform.position;
             if(IsFirstPerson&&barrel.sqrMagnitude>.0001f&&Trace(new Ray(cameraView.transform.position,barrel.normalized),barrel.magnitude,out var obstruction))
             {
-                ShotEnd=obstruction.point;LastHit=obstruction.collider.name;ShotBlocked=true;
+                ShotEnd=obstruction.point;LastHit=obstruction.name;ShotBlocked=true;
             }
             else if(delta.sqrMagnitude>.0001f&&Trace(new Ray(ShotOrigin,delta.normalized),Mathf.Min(80,delta.magnitude+.08f),out var hit))
             {
-                ShotEnd=hit.point;LastHit=hit.collider.name;var receiver=hit.collider.GetComponentInParent<DamageSink>();
-                ShotBlocked=Vector3.Distance(ShotEnd,AimPoint)>.12f;
-                if(receiver!=null&&receiver.Team==Allegiance.Hostile){float before=receiver.Health;receiver.ReceiveDamage(shotDamage,transform);confirmed=receiver.Health<before;}
+                ShotEnd=hit.point;LastHit=hit.name;var receiver=hit.sink;
+                ShotBlocked=!hit.body&&Vector3.Distance(ShotEnd,AimPoint)>.12f;
+                if(hit.body)confirmed=boss.BodyHit(lance?Lance.boltDamage:shotDamage,hit.point,lance)>0;
+                else if(lance&&receiver is RiftDamagePart part&&part.part==RiftPart.Core){float before=receiver.Health;boss.DamagePart(RiftPart.Core,Lance.boltDamage,true);confirmed=receiver.Health<before;}
+                else if(receiver!=null&&receiver.Team==Allegiance.Hostile){float before=receiver.Health;receiver.ReceiveDamage(shotDamage,transform);confirmed=receiver.Health<before;}
             }
             if(confirmed)feedback?.ConfirmHit();
             if (shotEffects == null) { var go = new GameObject("Local player shot effects"); go.transform.SetParent(transform, false); shotEffects = go.AddComponent<Skybreak.AI.CombatSignals>(); }
-            shotEffects.Shot(ShotOrigin,ShotEnd,new Color(.3f,2f,2.5f),.06f);
+            shotEffects.Shot(ShotOrigin,ShotEnd,lance?new Color(2.8f,1.7f,.5f):new Color(.3f,2f,2.5f),.06f);
+            if(lance)Lance.Bolt(ShotOrigin,ShotEnd,confirmed);
             if(feedback!=null)shotEffects.FollowMuzzle=feedback.Muzzle;
             shotEffects.AnchorShotOrigin=true;
             if(Magazine.Rounds==0)Reload();
@@ -211,7 +235,7 @@ namespace Skybreak.LocalCombatLab
         public void ResetLab()
         {
             fireRequested=false;ShotBlocked=false;
-            capsule.enabled = false; transform.position = spawn; capsule.enabled = true; vertical = 0; jumps = 0; vitals.health = 100;
+            capsule.enabled = false; transform.position = spawn; capsule.enabled = true; vertical = 0; planar = Vector3.zero; jumps = 0; vitals.health = 100;
             boss.motor.GetComponent<UnityEngine.AI.NavMeshAgent>().Warp(bossSpawn); boss.ResetEncounter();
             relay.motor.GetComponent<UnityEngine.AI.NavMeshAgent>().Warp(relaySpawn); relay.ResetSupport();
             if(feedback!=null)feedback.ResetPose();if(shotEffects!=null)shotEffects.Clear();
@@ -232,7 +256,10 @@ namespace Skybreak.LocalCombatLab
             if(Skybreak.Player.MissionFlowController.Instance!=null)
             {
                 if(!Skybreak.Player.MissionFlowController.InputAllowed)return;
-                if(feedback!=null&&feedback.IsScopeActive)feedback.DrawScope(cameraView);else DrawReticle();feedback?.DrawHUD();return;
+                if(feedback!=null&&feedback.IsScopeActive)feedback.DrawScope(cameraView);
+                // The mission interface draws the reticle, hit marker and damage direction.
+                if(!Skybreak.Player.MissionInterface.DrawsHud){if(feedback==null||!feedback.IsScopeActive)DrawReticle();feedback?.DrawHUD();}
+                return;
             }
             GUI.Box(new Rect(16, 16, 760, 184), "ARC / SKYBREAK · "+(IsFirstPerson?"FIRST PERSON":"THIRD PERSON")+" · V switch view");
             GUI.Label(new Rect(28, 44, 720, 25), "WASD / Mouse · LMB fire · R reload · Space double jump · Shift sprint · Backspace restart");

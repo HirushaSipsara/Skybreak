@@ -4,8 +4,8 @@ using UnityEngine;
 
 namespace Skybreak.AI.RiftWarden
 {
-    // The four attack kinds the player can learn to answer (the core teleport + slam counts as Slam).
-    public enum RiftAttackKind { Cannon, Slash, DoubleTeleport, Slam }
+    // The attack kinds the player can learn to answer (the core teleport + slam counts as Slam; the last four are the crystal form's).
+    public enum RiftAttackKind { Cannon, Slash, DoubleTeleport, Slam, CrystalVolley, PetalStorm, CrystalRift, CrystalSweep }
 
     // Layer 1 (model-based, Lecture 03) for an *opponent*: what this particular player tends to do.
     //   velocity          smoothed ground-plane velocity, used to lead shots (layer 2)
@@ -28,11 +28,7 @@ namespace Skybreak.AI.RiftWarden
         public RiftAttackKind? OpenAttack => open ? openKind : (RiftAttackKind?)null;
         public MotionResponse LastResponse { get; private set; }
 
-        readonly DirichletCategorical[] responses =
-        {
-            new DirichletCategorical(6, 1, ResponseForgetting), new DirichletCategorical(6, 1, ResponseForgetting),
-            new DirichletCategorical(6, 1, ResponseForgetting), new DirichletCategorical(6, 1, ResponseForgetting),
-        };
+        readonly DirichletCategorical[] responses = System.Array.ConvertAll((RiftAttackKind[])System.Enum.GetValues(typeof(RiftAttackKind)), _ => new DirichletCategorical(6, 1, ResponseForgetting));
         readonly float[] partDamage = new float[3];          // decayed damage per part: left arm, right arm, core
         float partDamageAt;
         Vector3 lastPosition; bool hasLast;

@@ -29,6 +29,8 @@ namespace Skybreak.LocalCombatLab
             var relay = Object.FindAnyObjectByType<RelayBrain>();
             if (arc == null || boss == null || relay == null) return;
             if(Object.FindAnyObjectByType<MissionFlowController>()==null)new GameObject("Skybreak mission flow").AddComponent<MissionFlowController>();
+            Skybreak.Presentation.CharacterMotionSetup.Install();
+            Skybreak.Presentation.GameAudio.Install();
             if(arc.GetComponent<LocalCombatDriver>() != null)return;
             arc.enabled = false;
             var vitals = arc.gameObject.AddComponent<LocalPlayerVitals>();

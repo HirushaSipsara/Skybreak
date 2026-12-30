@@ -153,9 +153,45 @@ Hard limits never change: telegraph times, damage values and the jump rule for l
 
 ---
 
+### 4.6 Crystal form: the core phase (added 2026-12-30)
+
+Once the core is open the boss no longer repeats the teleport slam. He circles the player at about 6.5 m and chooses between four crystal attacks with the same layers as before: the player model, the Beta learner, the expectimax planner and the director. Each attack has its own learner entry and its own planner move.
+
+| Attack | Warning | Damage | Answer |
+|---|---|---|---|
+| Crystal volley: 5 daggers from the arm (7 below half core) | 0.85 s, red sight line | 6 % each | change direction, use cover |
+| Petal storm: 8 halo petals hover, then fly with a short homing | 1.05 s | 5 % each | shoot the petals, use cover |
+| Crystal rift: a line of spikes (three lines below half core) | 0.6 s, marked floor | 20 % once | step aside or jump |
+| Crystal sweep: the blade arm, only within 3.4 m | 0.7 s, ring | 22 % | step back or jump |
+
+The slam stays as a last-stand move: below 45 % core, at most every 20 s, after at least three other attacks, never during mercy.
+
+- **Hiding:** when the player leaves his sight he goes to where they were last seen and then circles the arena. He can still shoot up to 9 m outside it.
+- **Crystal armour:** 33 % of a rifle hit reaches the core in this phase (`crystalArmour`; it was 24 % until the Sunlance came, 4.7). Before this the rifle ended the phase in 15 hits, about 4 s of steady fire.
+- **Switch:** `crystalForm = false` on the brain restores the previous core phase and its core damage.
+- **Code:** `Crystal/RiftWardenCrystalForm.cs` (choices, timing), `RiftCrystalArts.cs` (projectiles, cracks, damage), `RiftCrystalFx.cs` (looks and sound only).
+
+Results from scripted players in Unity batch mode, 75 s each, damage per minute, before the last tuning of the sweep cooldown: standing still 435 (312 with the old slam loop), dodging 164 (288), dodging well 69. In five fights with the real rifle at 20 to 39 % accuracy and an earlier armour value of 29 %, the phase lasted 37 to 65 s. These are scripted players, not people. The values after the changes in 4.7 are given there.
+
+### 4.7 Body hits, the Sunlance and the wider arena (added 2026-12-30)
+
+Playtest feedback: the last phase was too hard, shots seemed to do nothing, and the room was too small. The attacks were liked, so none of them changed.
+
+- **Cause of the missing hits:** in the core phase only the core box (about 0.5 m) had a damage collider. A shot at the chest, head, legs or arms went through him and hit the wall, and only 24 % of a core hit counted.
+- **Body hits (`RiftWardenBody.cs`):** his whole body now stops shots. A body hit gives 60 % of a core hit in the core phase, and 50 % of an arm hit in the arm phases, to the arm on that side.
+- **Sunlance (`Assets/Scripts/Player/Sunlance/`):** after the transformation a seed falls from the flower near the player. Taking it (it flies over by itself after 4.5 s) turns the rifle into the Sunlance. Bolts take 6 from the core, ignore the armour, and are pulled to the core when aimed within 0.95 m of it. Ten hits fill the dawn beam (key E): 60 damage and a new `Staggered` action of 2 s that breaks off his attack and all crystals in the air.
+- **Arena:** radius 12 to 16 m, no crate cover. `Tools/BossRoom/WidenBossRoom.cs` moves the walls and props 4 m out, fills the gaps and bakes the navigation again. The daggers and petals can now only be avoided by moving, by shooting petals, or with the beam.
+
+| Scripted player, live AI | Core phase lasts |
+|---|---|
+| Sunlance, aim error 1.2 to 3.5 degrees (4 fights) | 14 to 16 s |
+| Rifle only, aim error 1.2 degrees (1 fight) | 22 s |
+
+These players hit with 67 to 88 % of their shots, which is better than most people. The seed still waited 7 s in these fights. The regression snapshot of the attack rules is identical to the one from before.
+
 ## 5. Constraints
 
-- **Fixed:** the attack timings, damage values, telegraphs, animations and the `RiftAction` enum. Presentation scripts (`RiftAttackFx`, `RiftBossAudio`, `RiftArenaMood`, `RiftCombatImpact`, `RiftBossIntro`) read `Action` and keep working.
+- **Fixed:** the attack timings, damage values, telegraphs, animations and the `RiftAction` enum of the two arm phases. The crystal form (4.6) only appends to the enum. Presentation scripts (`RiftAttackFx`, `RiftBossAudio`, `RiftArenaMood`, `RiftCombatImpact`, `RiftBossIntro`) read `Action` and keep working.
 - **API:** `RiftWardenBrain`'s public API is unchanged (`Activate`, `ResetEncounter`, `DamagePart`, health properties, counters, `Decision`).
 - **Pure C#:** the algorithms (Beta sampling, expectimax) live in `Skybreak.AI.Algorithms` with EditMode tests.
 - **Budget:** a decision tick (every 0.2 s) stays under 1 ms.

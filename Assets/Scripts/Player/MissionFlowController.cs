@@ -21,13 +21,20 @@ namespace Skybreak.Player
         public int ObjectiveStep {get;private set;}
         public float MissionSeconds {get;private set;}
         public int CompletionCount {get;private set;}
-        public string Objective => ObjectiveStep==0?"Enter the Aurora Vault":ObjectiveStep==1?"Reach the Aether Core":"Defeat Rift Warden";
-        public bool BossIntroPlaying => intro!=null && intro.IntroPlaying;
+        public string Objective => ObjectiveStep==0?"Enter the Aurora Vault":ObjectiveStep==1?"Reach the Aether Core":Lance!=null&&Lance.SeedOut?"Take the Sunseed":"Defeat Rift Warden";
+        public Sunlance Lance {get;private set;}
+        public bool BossIntroPlaying => intro!=null && intro.IntroPlaying || bloom!=null && bloom.Playing;
+        /// <summary>The Warden's last change, played inside the fight.</summary>
+        public RiftBloomScene Bloom => bloom;
         public float StateSeconds => Time.unscaledTime-stateAt;
+        /// <summary>When each introduction shot starts, and when the last one ends (seconds).</summary>
+        public static readonly float[] IntroBeats={0,3.6f,7.2f,11.4f};
+        public int IntroBeat{get{int beat=0;while(beat<IntroBeats.Length-2&&StateSeconds>=IntroBeats[beat+1])beat++;return beat;}}
         static bool startAfterReload;
         LocalCombatDriver player;
         RiftWardenBrain boss;
         RiftBossIntro intro;
+        RiftBloomScene bloom;
         CrystalWardenEncounter guards;
         MissionInterface ui;
         MissionState controlsReturn;
@@ -53,7 +60,7 @@ namespace Skybreak.Player
             yield return null;
             player=FindAnyObjectByType<LocalCombatDriver>();
             if(player==null){Debug.LogError("Mission flow requires the main-map combat controller.",this);enabled=false;yield break;}
-            boss=player.boss;cameraView=player.cameraView;intro=boss.GetComponent<RiftBossIntro>();guards=FindAnyObjectByType<CrystalWardenEncounter>();
+            boss=player.boss;cameraView=player.cameraView;intro=boss.GetComponent<RiftBossIntro>();bloom=RiftBloomScene.Install(boss);Lance=Sunlance.Install(player,bloom);guards=FindAnyObjectByType<CrystalWardenEncounter>();
             boss.BossDefeated+=OnBossDefeated;
             previewFocus=guards!=null && guards.objectives.Length>1?guards.objectives[1].transform.position+Vector3.up*2.3f:player.transform.position+player.transform.forward*8+Vector3.up*2;
             ui=gameObject.AddComponent<MissionInterface>();ui.Build(this);
@@ -123,7 +130,7 @@ namespace Skybreak.Player
             {
                 if(State==MissionState.Playing)PauseMission();else if(State==MissionState.Paused)ResumeMission();else if(State==MissionState.Controls)CloseControls();
             }
-            if(State==MissionState.Introduction && (StateSeconds>=6.2f || keys!=null && keys.spaceKey.wasPressedThisFrame))SkipIntroduction();
+            if(State==MissionState.Introduction && (StateSeconds>=IntroBeats[IntroBeats.Length-1] || keys!=null && keys.spaceKey.wasPressedThisFrame))SkipIntroduction();
             if(State==MissionState.Playing)
             {
                 // Claim completion as the core dies, so another enemy cannot cancel the ending.
@@ -202,8 +209,11 @@ namespace Skybreak.Player
                 Frame(previewFocus,new Vector3(-6+Mathf.Sin(Time.unscaledTime*.14f)*.65f,1.1f,-5));
             else if(State==MissionState.Introduction)
             {
-                Vector3 focus=t<2?previewFocus:player.transform.position+Vector3.up*1.3f;
-                Frame(focus,t<2?new Vector3(-7,2.2f,-6):new Vector3(4-t*.18f,1.1f,4));
+                // The vault, then what waits in it, then the two who go down.
+                int beat=IntroBeat;float into=t-IntroBeats[beat];
+                if(beat==0)Frame(previewFocus,new Vector3(-7+into*.35f,2.4f-into*.15f,-6));
+                else if(beat==1)Frame(boss.transform.position+Vector3.up*2.4f,boss.transform.forward*(8.5f-into*.7f)+boss.transform.right*(-3.4f+into*.5f)-Vector3.up*1.1f);
+                else Frame(player.transform.position+Vector3.up*1.3f,player.transform.rotation*new Vector3(3.6f-into*.42f,.55f+into*.05f,4.4f-into*.12f));
             }
             else if(State==MissionState.Ending)
             {

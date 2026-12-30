@@ -39,9 +39,30 @@ namespace Skybreak.LocalCombatLab
         bool scoped;
         int jumpNumber;
         string hitDirection = "";
+        /// <summary>World offset of the hips this frame, so the rifle rides with the body in third person.</summary>
+        public Vector3 CarryOffset { get; set; }
+        /// <summary>0..1 while sprinting with the rifle lowered.</summary>
+        public float SprintAmount => sprintPose;
+        public bool Grounded => grounded;
+        /// <summary>Raised for landings with the speed of the fall in metres per second.</summary>
+        public event System.Action<float> Landed;
+        public event System.Action<int> Jumped;
+        public event System.Action Fired, ReloadStarted, ReloadFinished, HitConfirmed;
+        public event System.Action<Transform> WasHurt;
+        Skybreak.Player.ArcImportedPresentation body;
+        bool sprinting;
+        int handlingFrame = -1;
+        float sprintPose, landingDip, landingSpeed, stride, strafeTilt, lastYaw, lastPitch, swayPitch, swayYaw, swayPitchSpeed, swayYawSpeed;
+        Vector2 heading;
+        float Steps => body != null && body.Gait != null ? body.Gait.Phase : gait / (Mathf.PI * 2);
+        float Travel => body != null && body.Gait != null ? body.Gait.Move : pace;
+        float Calm => scoped ? .2f : 1;
+        // The view dips on each step and drifts over the standing foot. Small on purpose: enough to feel weight, not to cause nausea.
+        Vector3 StepOffset => transform.right * (-Mathf.Cos(Mathf.PI*2*(Steps-.2f)) * Mathf.Lerp(.014f,.022f,sprintPose) * stride)
+            + Vector3.up * (-Mathf.Cos(Mathf.PI*4*(Steps-.2f)) * Mathf.Lerp(.017f,.030f,sprintPose) * stride + landingDip);
         public float FireStrength => Mathf.Clamp01(1 - (Time.time - fireAt) / .14f);
-        public Vector3 CameraOffset => HitActive ? new Vector3(Mathf.Sin(Time.time * 77), Mathf.Sin(Time.time * 61), 0) * (.065f * Mathf.Clamp01(1 - (Time.time - hitAt) / .4f)) : Vector3.zero;
-        public Vector3 CameraAngles => new Vector3(-1.15f * FireStrength, 0, HitActive ? Mathf.Sin(Time.time * 55) * 2.5f * Mathf.Clamp01(1 - (Time.time - hitAt) / .4f) : 0);
+        public Vector3 CameraOffset => StepOffset * Calm + (HitActive ? new Vector3(Mathf.Sin(Time.time * 77), Mathf.Sin(Time.time * 61), 0) * (.065f * Mathf.Clamp01(1 - (Time.time - hitAt) / .4f)) : Vector3.zero);
+        public Vector3 CameraAngles => new Vector3(-1.15f * FireStrength - landingDip * 22 * Calm, 0, (strafeTilt - Mathf.Cos(Mathf.PI*2*(Steps-.2f)) * .22f * stride) * Calm + (HitActive ? Mathf.Sin(Time.time * 55) * 2.5f * Mathf.Clamp01(1 - (Time.time - hitAt) / .4f) : 0));
         Material Paint(Color colour, bool unlit = false)
         {
             var material = new Material(Shader.Find(unlit ? "Universal Render Pipeline/Unlit" : "Universal Render Pipeline/Lit"));
@@ -214,16 +235,40 @@ namespace Skybreak.LocalCombatLab
         }
         public void Movement(Vector2 input, bool onGround, float pitch, float dt)
         {
-            grounded = onGround; pace = Mathf.Clamp01(input.magnitude); gait += dt * 10 * pace; aimPitch = pitch;
+            grounded = onGround; pace = Mathf.Clamp01(input.magnitude); gait += dt * 10 * pace; aimPitch = pitch; heading = input;
         }
+        public void Sprint(bool active) { sprinting = active; }
+
+        // Springs and blends advance once per frame, however often the pose is refreshed.
+        void UpdateHandling()
+        {
+            if (handlingFrame == Time.frameCount) return; handlingFrame = Time.frameCount;
+            float dt = Mathf.Min(Time.deltaTime, .033f); if (dt <= 0) return;
+            if (body == null) body = GetComponent<Skybreak.Player.ArcImportedPresentation>();
+            bool reloading = ammunition != null && ammunition.IsReloading;
+            bool lower = sprinting && pace > .1f && grounded && !scoped && !reloading && Time.time - fireAt > .45f;
+            sprintPose = Mathf.MoveTowards(sprintPose, lower ? 1 : 0, dt * (lower ? 4 : 7));
+            stride = Mathf.Lerp(stride, grounded ? Travel : 0, 1 - Mathf.Exp(-10 * dt));
+            strafeTilt = Mathf.Lerp(strafeTilt, -heading.x * .7f, 1 - Mathf.Exp(-7 * dt));
+            landingSpeed += (-190 * landingDip - 19 * landingSpeed) * dt; landingDip = Mathf.Clamp(landingDip + landingSpeed * dt, -.16f, .04f);
+            // The rifle has mass: it trails a quick look and settles just behind the hands.
+            var combat = GetComponent<LocalCombatDriver>(); if (combat == null || combat.cameraView == null) return;
+            var look = combat.cameraView.transform.eulerAngles;
+            float turn = Mathf.Clamp(Mathf.DeltaAngle(lastYaw, look.y) / dt, -400, 400), nod = Mathf.Clamp(Mathf.DeltaAngle(lastPitch, look.x) / dt, -300, 300);
+            lastYaw = look.y; lastPitch = look.x;
+            swayYawSpeed += (-170 * (swayYaw + turn * .011f) - 19 * swayYawSpeed) * dt; swayYaw = Mathf.Clamp(swayYaw + swayYawSpeed * dt, -5, 5);
+            swayPitchSpeed += (-170 * (swayPitch + nod * .011f) - 19 * swayPitchSpeed) * dt; swayPitch = Mathf.Clamp(swayPitch + swayPitchSpeed * dt, -4, 4);
+        }
+        /// <summary>The weapon in hand plays its own shot (the Sunlance).</summary>
+        public bool OwnShotSound { get; set; }
         public void Fire(bool confirmed)
         {
-            fireAt = Time.time; FireReactions++; if (confirmed) markerAt = Time.time;
-            if (audioCues != null) audioCues.Play(CombatSound.PlayerShot,.65f);
+            fireAt = Time.time; FireReactions++; sprintPose = 0; Fired?.Invoke(); if (confirmed) markerAt = Time.time;
+            if (audioCues != null && !OwnShotSound) audioCues.Play(CombatSound.PlayerShot,.65f);
         }
-        public void ConfirmHit(){markerAt=Time.time;}
+        public void ConfirmHit(){markerAt=Time.time;HitConfirmed?.Invoke();}
         public void AimAt(Vector3 point){aimTarget=point;}
-        public void BeginReload(){if(audioCues!=null)audioCues.Source.PlayOneShot(reloadClick,.18f);}
+        public void BeginReload(){if(ReloadStarted!=null)ReloadStarted();else if(audioCues!=null)audioCues.Source.PlayOneShot(reloadClick,.18f);}
         public void Hurt(Transform source)
         {
             hitAt = Time.time; HitsReacted++;
@@ -231,35 +276,44 @@ namespace Skybreak.LocalCombatLab
             float front = Vector3.Dot(transform.forward,delta.normalized), side = Vector3.Dot(transform.right,delta.normalized);
             hitDirection = Mathf.Abs(front) >= Mathf.Abs(side) ? front >= 0 ? "FRONT" : "BEHIND" : side >= 0 ? "RIGHT" : "LEFT";
             if (audioCues != null) audioCues.Play(CombatSound.Hit,.85f);
+            WasHurt?.Invoke(source);
         }
         public void Jump(int number)
         {
-            jumpAt = Time.time; jumpNumber = number; JumpBursts++; burstPosition = transform.position + Vector3.up * .12f;
+            jumpAt = Time.time; jumpNumber = number; JumpBursts++; Jumped?.Invoke(number); burstPosition = transform.position + Vector3.up * .12f;
             if (audioCues != null) audioCues.Play(number == 2 ? CombatSound.DoubleJump : CombatSound.Jump,.65f);
         }
-        public void Land() { if (audioCues != null) audioCues.Play(CombatSound.Land,.4f); }
-        public void ResetPose() { fireAt = hitAt = jumpAt = markerAt = -100; jumpNumber = 0;wasReloading=false; if (jumpRing != null) jumpRing.enabled = false; }
+        public void Land(float speed = 6) { landingSpeed -= Mathf.Clamp(speed * .17f, .4f, 1.9f); Landed?.Invoke(speed); if (audioCues != null) audioCues.Play(CombatSound.Land,.4f); }
+        public void ResetPose() { sprintPose = landingDip = landingSpeed = swayPitch = swayYaw = swayPitchSpeed = swayYawSpeed = 0; fireAt = hitAt = jumpAt = markerAt = -100; jumpNumber = 0;wasReloading=false; if (jumpRing != null) jumpRing.enabled = false; }
         public void RefreshPose() { LateUpdate(); }
         void LateUpdate()
         {
             if (arc == null) return;
+            UpdateHandling();
             float fire = FireStrength, hit = Mathf.Clamp01(1 - (Time.time - hitAt)/.4f), jump = Mathf.Clamp01(1 - (Time.time - jumpAt)/.35f);
             float swing = Mathf.Sin(gait) * 29 * pace * (grounded ? 1 : .2f);
             arc.leftLeg.localRotation = Quaternion.Euler(swing - (grounded ? 0 : 18 * jump),0,0);
             arc.rightLeg.localRotation = Quaternion.Euler(-swing + (grounded ? 0 : 22 * jump),0,0);
-            arc.visual.localRotation = visualRest * Quaternion.Euler(hit*9 - jump*(jumpNumber==2?18:8),0,fire*2+hit*3);
-            arc.visual.localPosition = visualPosition + Vector3.up * (grounded ? Mathf.Abs(Mathf.Sin(gait))*.025f*pace : 0);
+            arc.visual.localRotation = visualRest * Quaternion.Euler(hit*9 - jump*(jumpNumber==2?12:4),0,hit*3);
+            arc.visual.localPosition = visualPosition;   // the step solver moves the hips; the root stays put
             headPivot.localRotation = Quaternion.Euler(aimPitch*.6f-fire*7 + hit*15,0,-hit*6);
             bool reload=ammunition!=null&&ammunition.IsReloading;float p=reload?ammunition.ReloadProgress:0, motion=Mathf.Sin(p*Mathf.PI);
-            if(wasReloading&&!reload&&audioCues!=null)audioCues.Source.PlayOneShot(reloadClick,.23f);wasReloading=reload;
-            Weapon.transform.localPosition = new Vector3(.13f,1.20f,.37f-fire*.03f);
+            if(wasReloading&&!reload){if(ReloadFinished!=null)ReloadFinished();else if(audioCues!=null)audioCues.Source.PlayOneShot(reloadClick,.23f);}wasReloading=reload;
+            Weapon.transform.localPosition = new Vector3(.13f-.05f*sprintPose,1.20f-.10f*sprintPose,.37f-fire*.05f-.06f*sprintPose);
+            Weapon.transform.position += CarryOffset;
+            Quaternion handling = Quaternion.Euler(26*sprintPose,-42*sprintPose,-10*sprintPose);
             var combat=GetComponent<LocalCombatDriver>();
             if(combat!=null&&combat.IsFirstPerson&&combat.cameraView!=null)
             {
-                Weapon.transform.position = combat.cameraView.transform.TransformPoint(new Vector3(.28f,-.31f,.78f-fire*.06f));
+                float across = Mathf.Cos(Mathf.PI*2*(Steps-.2f)), down = Mathf.Cos(Mathf.PI*4*(Steps-.2f)), breath = Mathf.Sin(Time.time*1.7f)*.0022f;
+                float bob = stride * Mathf.Lerp(1,1.9f,sprintPose);
+                var hold = new Vector3(.28f + across*.0085f*bob - swayYaw*.0022f, -.31f - down*.0075f*bob + breath + landingDip*.35f + swayPitch*.0022f, .78f - fire*.06f);
+                hold += new Vector3(-.05f,-.07f,-.10f) * sprintPose;
+                Weapon.transform.position = combat.cameraView.transform.TransformPoint(hold);
+                handling = Quaternion.Euler(swayPitch + down*.35f*bob + 16*sprintPose, swayYaw + across*.5f*bob - 34*sprintPose, -swayYaw*.8f - across*.8f*bob + 6*sprintPose);
             }
             Vector3 direction=aimTarget-Weapon.transform.position;
-            if(direction.sqrMagnitude>.001f)Weapon.transform.rotation=Quaternion.LookRotation(direction,transform.up)*Quaternion.Euler(25*motion,10*motion,-32*motion);
+            if(direction.sqrMagnitude>.001f)Weapon.transform.rotation=Quaternion.LookRotation(direction,transform.up)*handling*Quaternion.Euler(25*motion,10*motion,-32*motion);
             if (scoped && combat != null && combat.cameraView != null)
             {
                 var eye = combat.cameraView.transform;

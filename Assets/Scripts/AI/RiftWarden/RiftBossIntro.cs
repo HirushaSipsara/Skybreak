@@ -24,6 +24,12 @@ namespace Skybreak.AI.RiftWarden
         public Color accent = new Color(.75f, .3f, 1f), fill = new Color(.62f, .25f, 1f), fillEnd = new Color(.3f, .9f, 1f);
 
         public bool IntroPlaying => playing;
+        /// <summary>What the mission interface draws for the boss.</summary>
+        public float HudAlpha => hudAlpha;
+        public float ShownHealth => shownHealth;
+        public float ChipHealth => chipHealth;
+        public float CoreShare => brain == null ? 0 : brain.coreMaximum / Mathf.Max(1, brain.armMaximum * 2 + brain.coreMaximum);
+        public string PhaseText => brain == null ? "" : brain.Defeated ? "DEFEATED" : brain.CoreExposed ? "CORE EXPOSED" : brain.LeftHealth <= 0 || brain.RightHealth <= 0 ? "ARM DESTROYED" : "";
         public bool IntroDone { get; private set; }
 
         bool playing, ownsTimeScale, wasActive;
@@ -206,6 +212,8 @@ namespace Skybreak.AI.RiftWarden
         void OnGUI()
         {
             if(Skybreak.Player.MissionFlowController.Instance!=null&&Skybreak.Player.MissionFlowController.Instance.State!=Skybreak.Player.MissionState.Playing)return;
+            // On the main map the mission interface draws the title and the bar; this version is for the test labs.
+            if (Skybreak.Player.MissionInterface.DrawsHud) return;
             if (brain == null) return;
             EnsureStyles();
             float w = Screen.width, h = Screen.height;
@@ -256,7 +264,7 @@ namespace Skybreak.AI.RiftWarden
             labelStyle.normal.textColor = new Color(.95f, .9f, 1f, a);
             GUI.color = Color.white;
             GUI.Label(new Rect(bx, by - 24, bw, 20), Spaced(bossName), labelStyle);
-            string phase = brain.Defeated ? "DEFEATED" : brain.CoreExposed ? "CORE EXPOSED" : brain.LeftHealth <= 0 || brain.RightHealth <= 0 ? "ARM DESTROYED" : "";
+            string phase = PhaseText;
             if (phase.Length > 0)
             {
                 var ps = new GUIStyle(labelStyle) { alignment = TextAnchor.MiddleRight };
