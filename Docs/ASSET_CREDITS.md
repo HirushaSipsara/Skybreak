@@ -10,7 +10,14 @@ The downloaded Stone Floor kit is credited to **4engine**, as identified in the 
 
 These meshes and their slab-based variations remain externally sourced. Metre conversion, repaired materials, changed UV variations and Unity map assembly do not turn them into Student 3's original models.
 
-The exact download-page URL and its license text were not included with the local files. Do not describe this kit as CC0 or apply a new open-source license to it. Keep the original source/license record when available and review its terms before publicly redistributing raw assets. The current team repository is private.
+**Attribution:** ["Stone Floor"](https://sketchfab.com/3d-models/stone-floor-945d60fd01874c029a1e0cdef1184995) by [4Engine](https://sketchfab.com/4Engine), licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Changes made: metre conversion, repaired and recoloured materials, changed UV variations, and assembly into floor tiles. Keep this credit wherever the kit or the game is shared.
+
+**Where the files came from (checked 2026-12-31):**
+
+- The local files were downloaded from [CGTrader, model 1969250](https://www.cgtrader.com/free-3d-models/architectural/floor/stone-floor-880fc0f3-a9f2-4d95-b702-2531392ce3ef), published 2019-05-03. CGTrader offers it under its "Royalty Free License (no AI)". That licence allows use inside a game but does not allow sharing the original files.
+- The creator published "Stone Floor" on Sketchfab on 2019-05-09 under CC BY 4.0, which allows sharing with credit. The creator, title, description, texture sizes (4096, 2048 and 1024) and visible slabs, soil and grass match the local files. This repository, which is public, shares the kit on the basis of that licence.
+- The Sketchfab download itself was not compared file by file. The separate `.blend` files and lower-detail (LOD) models are listed only on the CGTrader page.
+- Do not describe this kit as CC0, and do not use it to train AI models.
 
 ## Poly Haven tiled_floor_001
 

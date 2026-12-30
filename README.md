@@ -151,3 +151,5 @@ Evidence describes the tested scenarios and revisions. It does not establish a c
 
 See [asset credits](Docs/ASSET_CREDITS.md), [the folder map](Docs/FOLDER_STRUCTURE.md) and [Unity/Blender MCP setup](Docs/TeamGuide/MCP_SETUP.md). Older team-planning sections describe earlier project stages; use the current code and integration reports for implemented behavior.
 
+Stone floor based on ["Stone Floor"](https://sketchfab.com/3d-models/stone-floor-945d60fd01874c029a1e0cdef1184995) by 4Engine, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified.
+

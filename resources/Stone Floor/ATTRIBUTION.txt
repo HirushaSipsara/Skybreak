@@ -1,0 +1,7 @@
+"Stone Floor" by 4Engine
+https://sketchfab.com/3d-models/stone-floor-945d60fd01874c029a1e0cdef1184995
+Licence: Creative Commons Attribution 4.0 (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+The files in this folder are the unchanged originals. Changed copies used by the game are under Assets/.
+Source and licence notes: Docs/ASSET_CREDITS.md, section "Stone Floor - 4engine".
