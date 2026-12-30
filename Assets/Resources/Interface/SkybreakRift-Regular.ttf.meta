@@ -1,0 +1,23 @@
+fileFormatVersion: 2
+guid: 9d4c36c3c7b4f504db740746852c949c
+TrueTypeFontImporter:
+  externalObjects: {}
+  serializedVersion: 4
+  fontSize: 16
+  forceTextureCase: -2
+  characterSpacing: 0
+  characterPadding: 1
+  includeFontData: 1
+  fontNames:
+  - Skybreak Rift
+  fallbackFontReferences:
+  - {fileID: 12800000, guid: 1015a269e1b87d5409252403f3c04a92, type: 3}
+  customCharacters: 
+  fontRenderingMode: 1
+  ascentCalculationMode: 1
+  useLegacyBoundsCalculation: 0
+  shouldRoundAdvanceValue: 1
+  subsetRecipes: []
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

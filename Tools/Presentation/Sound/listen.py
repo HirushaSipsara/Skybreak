@@ -1,0 +1,22 @@
+"""Scores old and new sounds against a plain description with earshot's listening model. A fit to words, not a judgement of taste.
+Run in the work folder: compares SOUND_OLD with SOUND_NEW."""
+import os,sys,glob,re,json,warnings; warnings.filterwarnings('ignore')
+os.environ.setdefault('EARSHOT_HOME',os.path.abspath('models')); os.environ['EARSHOT_OFFLINE']='1'
+import numpy as np
+from earshot import vocab
+D={'rifle':'a powerful sci-fi rifle shot','lance_shot':'a bright energy weapon shot','lance_beam':'a powerful energy beam weapon','relay_shot':'a small laser gun shot','warden_shot':'a crystal shattering shot','boss_cannon':'a huge cannon blast','arc_walk':'a footstep on stone','arc_run':'a running footstep on concrete','arc_land':'a person landing heavily on concrete','arc_jump':'a quick cloth and air whoosh','arc_boost':'a rocket boost whoosh','arc_hurt':'a body punch impact','heartbeat':'a heartbeat','reload_out':'removing a gun magazine','reload_in':'loading a gun magazine','hit_confirm':'a short sharp click','kill_confirm':'a metal and glass impact','ui_move':'a soft interface click','ui_select':'a switch click','ui_type':'a keyboard key press','ui_page':'turning a page','objective':'a harp chord','lock_seal':'a heavy metal lock closing','lock_open':'a heavy door unlocking','victory':'a triumphant orchestral fanfare','defeat':'a dark orchestral hit','relay_hover':'a small electric motor hum','relay_chirp':'a robot beeping','relay_alert':'a robot alarm beep','relay_hurt':'an electric spark zap','relay_heal':'a magical healing chime','hound_growl':'an animal growling','hound_bark':'an aggressive dog bark','hound_lunge':'a monster snarl attack','hound_down':'a creature dying and metal falling','hound_hurt':'a dog yelp','hound_step':'claws tapping on stone','disruptor_step':'a heavy robot footstep','disruptor_servo':'a robot servo motor','disruptor_charge':'an energy weapon charging up','disruptor_pulse':'an electric explosion','disruptor_alert':'a deep warning horn','metal_hurt':'a metal impact clang','disruptor_down':'a machine powering down and collapsing','crystal_hit':'ice cracking','crystal_shatter':'glass shattering','crystal_break':'glass breaking','crystal_shot':'an ice shard flying','crystal_charge':'glass shards rising tension','petal_shot':'a fast blade swish','petal_rise':'a magical shimmer rising','rift_crack':'rock cracking open','spike_burst':'ice bursting out of the ground','crystal_sweep':'a sword swing','boss_step':'a giant monster footstep','boss_slash':'a huge sword swing','boss_teleport':'a magical teleport explosion','boss_armbreak':'an explosion with metal debris','boss_core':'a deep gong impact','boss_slam':'a huge ground impact explosion','boss_roar':'a monster roar','boss_awaken':'a dark cinematic riser','boss_down':'a monster dying and collapsing','gate_move':'a heavy metal gate opening with chains','gate_stop':'a heavy metal door slam','crate_hit':'a wooden crate impact','crate_drag':'dragging a wooden box','crate_pick':'picking up a wooden box','crate_throw':'a swing whoosh','drip':'water dripping in a cave','cave_shift':'distant rumble of falling rocks','cave_wind':'wind in a cave','torch':'a fire crackling','bloom_tinkle':'small glass pieces tinkling','seed_fall':'a magical object falling and landing','lance_grow':'a magical weapon forming','lance_ready':'a bright chime','warden_alert':'a glass chime','warden_charge':'glass shards rising tension'}
+v=vocab.get(); only=sys.argv[1].split(',') if len(sys.argv)>1 and sys.argv[1] else None
+def run(d):
+    out={}
+    for k,q in D.items():
+        if only and not any(o in k for o in only): continue
+        fs=sorted(p for p in glob.glob(d+'/*.wav') if re.fullmatch(k+r'(_\d+)?\.wav',os.path.basename(p)))[:3]
+        zs=[];tags=[]
+        for p in fs:
+            a=vocab.embed_file(p); zs.append(v.scores(a[None],[q])[0][0]['z']); tags.append(v.top_terms(a,k=2,exclude=('quality','production')))
+        out[k]=(float(np.mean(zs)) if zs else 0,' / '.join(f'{t[0]} {t[2]:.1f}' for t in (tags[0] if tags else [])))
+    return out
+if not os.path.exists('listen_old.json'): json.dump(run(os.environ['SOUND_OLD']),open('listen_old.json','w'))
+o=json.load(open('listen_old.json')); n=run(os.environ['SOUND_NEW']); up=0
+for k in n: up+=n[k][0]>o[k][0]; print(f"{k:16s} {o[k][0]:5.1f} > {n[k][0]:5.1f} {'  ' if n[k][0]>o[k][0] else 'v '} was [{o[k][1][:46]}] now [{n[k][1][:70]}]")
+print('better',up,'of',len(n),'mean',np.mean([o[k][0] for k in n]).round(2),'>',np.mean([n[k][0] for k in n]).round(2))

@@ -172,7 +172,8 @@ namespace Skybreak.AI.SawanIS.VaultHound
 
         void OnGUI()
         {
-            if (!Application.isPlaying || released) return;
+            // The mission interface shows the chamber lock on the objective plate.
+            if (!Application.isPlaying || released || Skybreak.Player.MissionInterface.DrawsHud) return;
             var style = new GUIStyle(GUI.skin.label)
             {
                 fontSize  = 11,

@@ -28,6 +28,8 @@ namespace Skybreak.PhysicsInteraction
         public UnityEvent FullyOpened=>fullyOpened;
         public UnityEvent FullyClosed=>fullyClosed;
 
+        /// <summary>The player is close enough to work the gate by hand.</summary>
+        public bool InRange(Transform actor){if(!allowManualPreview||actor==null||!isActiveAndEnabled)return false;var delta=actor.position-transform.position;delta.y=0;return delta.sqrMagnitude<=interactionRange*interactionRange;}
         public string Prompt => "F  /  " + (wantsOpen ? "Close holding gate" : "Open holding gate");
         public bool CanInteract(GameObject actor) => allowManualPreview && !(wantsOpen && ThresholdOccupied());
         public void Interact(GameObject actor) => ManualToggle();
@@ -67,8 +69,7 @@ namespace Skybreak.PhysicsInteraction
             if(wantsOpen==open)return;wantsOpen=open;hasCompleted=false;
         }
         void OnGUI(){
-            if(!allowManualPreview||interactionTarget==null)return;var delta=interactionTarget.position-transform.position;delta.y=0;
-            if(delta.sqrMagnitude>interactionRange*interactionRange)return;
+            if(Skybreak.Player.MissionInterface.DrawsHud||!InRange(interactionTarget))return;
             var text="F  /  "+(wantsOpen?"Close holding gate":"Open holding gate");
             GUI.Box(new Rect(Screen.width*.5f-145,Screen.height-110,290,32),text);
         }

@@ -1,0 +1,9 @@
+using UnityEditor;using UnityEngine;using System.Collections.Generic;
+// Import settings for the interface art: crisp sprites at twice the 1280x720 layout size, with slice borders for the plates.
+public static class ImportInterfaceArt{public static string Main(){
+ var borders=new Dictionary<string,Vector4>{{"button",new Vector4(40,34,40,34)},{"button_glow",new Vector4(40,40,40,40)},{"panel",new Vector4(104,104,104,104)},{"plate",new Vector4(40,40,40,40)},{"key",new Vector4(26,26,26,22)},{"bar_frame",new Vector4(44,24,44,24)}};int n=0;
+ foreach(var guid in AssetDatabase.FindAssets("t:Texture2D",new[]{"Assets/Resources/Interface"})){var path=AssetDatabase.GUIDToAssetPath(guid);if(!path.EndsWith(".png"))continue;var name=System.IO.Path.GetFileNameWithoutExtension(path);var i=(TextureImporter)AssetImporter.GetAtPath(path);
+  i.textureType=TextureImporterType.Sprite;i.spriteImportMode=SpriteImportMode.Single;i.spritePixelsPerUnit=200;i.mipmapEnabled=name=="runering"||name=="logo"||name=="logo_glow"||name.StartsWith("emblem")||name.StartsWith("gem");i.alphaIsTransparency=true;i.sRGBTexture=true;i.wrapMode=name=="frieze"?TextureWrapMode.Repeat:TextureWrapMode.Clamp;i.filterMode=i.mipmapEnabled?FilterMode.Trilinear:FilterMode.Bilinear;i.maxTextureSize=2048;i.textureCompression=TextureImporterCompression.CompressedHQ;
+  i.spriteBorder=borders.TryGetValue(name,out var b)?b:Vector4.zero;var s=new TextureImporterSettings();i.ReadTextureSettings(s);s.spriteMeshType=SpriteMeshType.FullRect;i.SetTextureSettings(s);i.SaveAndReimport();n++;}
+ foreach(var guid in AssetDatabase.FindAssets("t:Font",new[]{"Assets/Resources/Interface"})){var f=(TrueTypeFontImporter)AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(guid));f.fontTextureCase=FontTextureCase.Dynamic;f.fontRenderingMode=FontRenderingMode.HintedSmooth;f.SaveAndReimport();n++;}
+ return "imported "+n;}}

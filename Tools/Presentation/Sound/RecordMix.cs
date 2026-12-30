@@ -1,0 +1,36 @@
+using System;using System.IO;using System.Linq;using System.Text;using System.Collections.Generic;using Unity.Collections;using UnityEngine;using UnityEditor;
+using Skybreak.Player;using Skybreak.LocalCombatLab;using Skybreak.Combat;using Skybreak.AI.SawanIS.VaultHound;using Skybreak.AI.RiftWarden;using Skybreak.AI.Disruptor;using Skybreak.Presentation;
+// Plays a scripted mission and writes the game's real audio mix to <temp>/mix_<tag>.wav (nothing reaches the speakers), with a cue list. Enter Play Mode (muted) first.
+public static class RecordMix{
+ static IEnumerator<float> steps;static int wait,last,errors,frames;static string tag;static StringBuilder log;static BinaryWriter wav;static long samples;static int rate,channels;static Vector2 move;static bool sprint,jump;static LocalCombatDriver arc;static float peak;static int clipped;
+ static string P(string n)=>Path.Combine(Path.GetTempPath(),n);
+ public static string Main(string name){tag=name;log=new StringBuilder();errors=frames=wait=clipped=0;samples=0;peak=0;move=Vector2.zero;sprint=jump=false;Application.runInBackground=true;AudioListener.pause=false;Time.captureFramerate=30;rate=AudioSettings.outputSampleRate;channels=AudioSettings.speakerMode==AudioSpeakerMode.Mono?1:2;
+  if(!AudioRenderer.Start())return "AudioRenderer refused";/* the renderer has taken over the output device, so the mute can go */EditorUtility.audioMasterMute=false;AudioListener.volume=1;wav=new BinaryWriter(File.Create(P("mix_"+name+".wav")));wav.Write(new byte[44]);Application.logMessageReceived+=Msg;steps=Script();EditorApplication.update+=Tick;return "recording "+rate+" x"+channels;}
+ static void Msg(string m,string s,LogType t){if(t==LogType.Error||t==LogType.Exception){errors++;if(errors<8)log.AppendLine("ERROR "+m+"\n"+s.Split('\n').FirstOrDefault());}}
+ static void Tick(){if(!EditorApplication.isPlaying){Done();return;}EditorApplication.QueuePlayerLoopUpdate();if(Time.frameCount==last)return;last=Time.frameCount;frames++;
+  int n=AudioRenderer.GetSampleCountForCaptureFrame();if(n>0){var b=new NativeArray<float>(n*channels,Allocator.Temp);AudioRenderer.Render(b);foreach(var v in b){float a=Mathf.Abs(v);if(a>peak)peak=a;if(a>=.999f)clipped++;wav.Write((short)(Mathf.Clamp(v,-1,1)*32767));}samples+=n;b.Dispose();}
+  if(arc!=null&&arc.isActiveAndEnabled&&MissionFlowController.InputAllowed){arc.MoveCharacter(move,jump,sprint,Time.deltaTime);jump=false;}
+  if(--wait>0)return;try{if(!steps.MoveNext())Done();else wait=Mathf.RoundToInt(steps.Current*30);}catch(Exception x){log.AppendLine("SCRIPT "+x);Done();}}
+ static void Cue(string s){log.AppendLine($"CUE {samples/(float)rate:0.00} {s}");}
+ static void Done(){EditorApplication.update-=Tick;Application.logMessageReceived-=Msg;AudioListener.volume=0;EditorUtility.audioMasterMute=true;AudioRenderer.Stop();Time.captureFramerate=0;
+  int bytes=(int)(samples*channels*2);wav.Seek(0,SeekOrigin.Begin);wav.Write(Encoding.ASCII.GetBytes("RIFF"));wav.Write(36+bytes);wav.Write(Encoding.ASCII.GetBytes("WAVEfmt "));wav.Write(16);wav.Write((short)1);wav.Write((short)channels);wav.Write(rate);wav.Write(rate*channels*2);wav.Write((short)(channels*2));wav.Write((short)16);wav.Write(Encoding.ASCII.GetBytes("data"));wav.Write(bytes);wav.Dispose();
+  if(GameAudio.Instance!=null)log.AppendLine("PLAYED "+string.Join(", ",GameAudio.Instance.Played.OrderBy(p=>p.Key).Select(p=>p.Key+":"+p.Value)));log.AppendLine($"errors {errors} seconds {samples/(float)rate:0.0} peak {peak:0.00} clipped {clipped}");File.WriteAllText(P("mix_"+tag+".txt"),log+"DONE\n");}
+ static void Click(string n){var b=UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Button>().FirstOrDefault(x=>x.name==n&&x.isActiveAndEnabled);if(b==null){log.AppendLine("no button "+n);return;}UnityEngine.EventSystems.ExecuteEvents.Execute(b.gameObject,new UnityEngine.EventSystems.BaseEventData(UnityEngine.EventSystems.EventSystem.current),UnityEngine.EventSystems.ExecuteEvents.submitHandler);}
+ static void Place(Vector3 at,float yaw){var c=arc.GetComponent<CharacterController>();c.enabled=false;arc.transform.SetPositionAndRotation(at,Quaternion.Euler(0,yaw,0));c.enabled=true;UnityEngine.Physics.SyncTransforms();}
+ static void Kill(DamageSink s){for(int i=0;i<4&&s!=null&&s.Alive;i++)s.ReceiveDamage(99999,arc.transform);}
+ static IEnumerator<float> Script(){
+  while(MissionFlowController.Instance==null||MissionFlowController.Instance.State!=MissionState.MainMenu)yield return .1f;var f=MissionFlowController.Instance;arc=UnityEngine.Object.FindAnyObjectByType<LocalCombatDriver>();
+  Cue("menu");yield return 6;Cue("manual");Click("FIELD MANUAL");yield return 2;Click("BACK");yield return 1.5f;Cue("start / introduction");Click("START MISSION");yield return 5;f.SkipIntroduction();Cue("vault, standing still");Cursor.lockState=CursorLockMode.None;
+  var court=(DamageSink[])typeof(ChamberReleaseController).GetField("area1Agents",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(UnityEngine.Object.FindAnyObjectByType<ChamberReleaseController>());
+  foreach(var g in court)((MonoBehaviour)g).enabled=false;yield return 5;
+  Cue("walk");move=new Vector2(0,1);yield return 3;move=Vector2.zero;yield return .7f;Place(new Vector3(0,.1f,-4),0);Cue("sprint");sprint=true;move=Vector2.up;yield return 2.2f;sprint=false;move=Vector2.zero;yield return .7f;
+  Cue("jump, double jump");jump=true;yield return .35f;jump=true;yield return 2;Cue("rifle x6");for(int i=0;i<6;i++){arc.ShootFromView();yield return .24f;}yield return 1;Cue("reload");arc.Reload();yield return 2.6f;
+  Cue("hurt, low health");arc.vitals.ReceiveDamage(75,court[0].transform);yield return 3;arc.vitals.health=100;
+  foreach(var g in court)((MonoBehaviour)g).enabled=true;var disruptor=court.OfType<DisruptorBrain>().FirstOrDefault();Cue("disruptor fight");if(disruptor!=null){var p=disruptor.transform.position+Vector3.back*5;p.y=.1f;Place(p,0);}for(int i=0;i<16;i++){arc.vitals.health=100;yield return .5f;}
+  Cue("clear the court");foreach(var g in court){if(g!=null&&g.Alive){arc.GetComponent<LocalPlayerFeedback>().ConfirmHit();Kill(g);yield return 1.1f;}}Cue("gates");yield return 3;Place(new Vector3(25,.1f,47),0);Cue("hounds");for(int i=0;i<24;i++){arc.vitals.health=100;if(i%4==0)foreach(var h in UnityEngine.Object.FindObjectsByType<VaultHoundBrain>())log.AppendLine($"   hound {h.CurrentState} {Vector3.Distance(h.transform.position,arc.transform.position):0.0}m");yield return .5f;}
+  foreach(var h in UnityEngine.Object.FindObjectsByType<VaultHoundBrain>())Kill(h.GetComponent<DamageSink>());yield return 2;
+  Cue("boss introduction");arc.vitals.health=100;Place(arc.boss.arenaCentre+new Vector3(0,.1f,-12),0);yield return 7;Cue("boss fight");for(int i=0;i<24;i++){arc.vitals.health=100;yield return .5f;}
+  Cue("arm breaks");arc.boss.DamagePart(RiftPart.LeftArm,999);for(int i=0;i<12;i++){arc.vitals.health=100;yield return .5f;}arc.boss.DamagePart(RiftPart.RightArm,999);Cue("core opens");for(int i=0;i<14;i++){arc.vitals.health=100;yield return .5f;}
+  Cue("boss falls");arc.boss.DamagePart(RiftPart.Core,9999);for(int i=0;i<12;i++){arc.vitals.health=100;yield return .5f;}Cue("end "+f.State);yield return 4;
+ }
+}

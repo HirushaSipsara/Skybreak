@@ -111,7 +111,7 @@ namespace Skybreak.Player
 
         void OnGUI()
         {
-            if (!showPrompt || string.IsNullOrEmpty(currentPrompt)) return;
+            if (!showPrompt || string.IsNullOrEmpty(currentPrompt) || MissionInterface.DrawsHud) return;
 
             if (promptStyle == null)
             {

@@ -51,6 +51,8 @@ namespace Skybreak.AI.SawanIS.VaultHound
         bool shattered;
         const float BreakupDelay = .4f, DebrisLifetime = 4f;
 
+        float lastSpeedParam;
+
         // Cached parameter hashes for zero-string-lookup performance.
         static readonly int ParamState     = Animator.StringToHash("State");
         static readonly int ParamSpeed     = Animator.StringToHash("Speed");
@@ -199,9 +201,10 @@ namespace Skybreak.AI.SawanIS.VaultHound
 
             // Speed float: 0 = idle, 1 = walk, 2 = run
             float velocity = motor != null ? motor.velocity.magnitude : 0f;
-            float speedParam = 0f;
-            if (velocity > 0.1f)
-                speedParam = velocity < walkThreshold ? 1f : 2f;
+            // A little hysteresis, so a hound near the threshold does not flicker between walk and run.
+            float runAt = lastSpeedParam > 1.5f ? walkThreshold * 0.85f : walkThreshold * 1.1f;
+            float speedParam = velocity <= 0.1f ? 0f : velocity < runAt ? 1f : 2f;
+            lastSpeedParam = speedParam;
             anim.SetFloat(ParamSpeed, speedParam);
         }
     }

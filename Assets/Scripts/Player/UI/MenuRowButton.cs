@@ -10,9 +10,15 @@ namespace Skybreak.Player.UI
     /// mouse, keyboard and gamepad all share one highlight. Runs on unscaled time because
     /// menus are shown while the game is paused.
     /// </summary>
-    public sealed class MenuRowButton : MonoBehaviour, IPointerEnterHandler
+    public sealed class MenuRowButton : MonoBehaviour, IPointerEnterHandler, ISelectHandler, ISubmitHandler, IPointerClickHandler
     {
         public RectTransform sweep, accentBar;
+        public Graphic glow, gem;
+        /// <summary>Raised for sounds: a row became the highlighted one, or was pressed.</summary>
+        public static event System.Action Highlighted, Pressed;
+        static int pageOpened = -1;
+        /// <summary>Selecting the first row when a page opens is not the player moving, so it stays silent.</summary>
+        public static void PageOpened() => pageOpened = Time.frameCount;
         public Text label, index, chevron;
         public Color accent = Color.cyan, idleLabel = Color.white, activeLabel = Color.white;
         public float labelX, idleSweep;
@@ -27,6 +33,10 @@ namespace Skybreak.Player.UI
             if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(gameObject);
         }
 
+        public void OnSelect(BaseEventData eventData) { if (Time.frameCount > pageOpened + 1) Highlighted?.Invoke(); }
+        public void OnSubmit(BaseEventData eventData) => Pressed?.Invoke();
+        public void OnPointerClick(PointerEventData eventData) => Pressed?.Invoke();
+
         void Update()
         {
             float target = IsSelected ? 1 : idleSweep;
@@ -38,6 +48,8 @@ namespace Skybreak.Player.UI
         {
             float eased = 1 - (1 - amount) * (1 - amount);
             float pulse = IsSelected ? .85f + Mathf.Sin(Time.unscaledTime * 4) * .15f : 1;
+            if (glow != null) glow.color = new Color(accent.r, accent.g, accent.b, eased * .85f * pulse);
+            if (gem != null) gem.color = new Color(1, 1, 1, eased);
             if (sweep != null) sweep.localScale = new Vector3(eased, 1, 1);
             if (accentBar != null) accentBar.localScale = new Vector3(1, eased * pulse, 1);
             if (label != null)

@@ -9,6 +9,8 @@ namespace Skybreak.AI
         public bool playerForeground;
         public float volume = .55f;
         AudioSource source;
+        /// <summary>The mission's sound layer answers cues here; without it, or when it returns false, the bank below plays.</summary>
+        public static System.Func<CombatAudio, CombatSound, float, bool> Route;
         public int Played { get; private set; }
         public CombatSound LastSound { get; private set; }
         public AudioSource Source => source;
@@ -20,6 +22,7 @@ namespace Skybreak.AI
         }
         public void Play(CombatSound sound, float gain = 1)
         {
+            if (Route != null && Route(this, sound, gain)) { LastSound = sound; Played++; return; }
             var clip = bank != null ? bank.Get(sound) : null; if (clip == null || source == null) return;
             source.PlayOneShot(clip, Mathf.Clamp01(volume * gain)); LastSound = sound; Played++;
         }
