@@ -1,0 +1,459 @@
+{
+ "VaultCrate": {
+  "triangles": [
+   6248,
+   840
+  ],
+  "min": [
+   -0.63,
+   -0.63,
+   -0.63
+  ],
+  "max": [
+   0.63,
+   0.63,
+   0.63
+  ],
+  "materials": [
+   "VaultWood",
+   "VaultIron",
+   "VaultBronze"
+  ]
+ },
+ "VaultColumn": {
+  "triangles": [
+   6664,
+   2072
+  ],
+  "min": [
+   -0.78,
+   -0.77,
+   0.0
+  ],
+  "max": [
+   0.78,
+   0.78,
+   5.6
+  ],
+  "materials": [
+   "VaultMasonryDark",
+   "VaultMasonry",
+   "VaultBronze",
+   "VaultCrystal"
+  ]
+ },
+ "WallShaft": {
+  "triangles": [
+   2120,
+   936
+  ],
+  "min": [
+   -0.57,
+   -0.52,
+   2.67
+  ],
+  "max": [
+   0.57,
+   0.72,
+   8.48
+  ],
+  "materials": [
+   "VaultMasonry",
+   "VaultMasonryDark",
+   "VaultCrystal",
+   "VaultBronze"
+  ]
+ },
+ "Arch_5m": {
+  "triangles": [
+   3428,
+   1072
+  ],
+  "min": [
+   -2.49,
+   -0.59,
+   3.08
+  ],
+  "max": [
+   2.51,
+   0.58,
+   7.29
+  ],
+  "materials": [
+   "VaultMasonryDark",
+   "VaultMasonry",
+   "VaultBronze",
+   "VaultCrystal",
+   "VaultIron"
+  ]
+ },
+ "Arch_8m": {
+  "triangles": [
+   4132,
+   1264
+  ],
+  "min": [
+   -3.99,
+   -0.6,
+   3.08
+  ],
+  "max": [
+   4.01,
+   0.6,
+   8.49
+  ],
+  "materials": [
+   "VaultMasonryDark",
+   "VaultMasonry",
+   "VaultBronze",
+   "VaultCrystal",
+   "VaultIron"
+  ]
+ },
+ "Arch_10m": {
+  "triangles": [
+   4660,
+   1408
+  ],
+  "min": [
+   -5.0,
+   -0.59,
+   3.08
+  ],
+  "max": [
+   4.99,
+   0.59,
+   9.09
+  ],
+  "materials": [
+   "VaultMasonryDark",
+   "VaultMasonry",
+   "VaultBronze",
+   "VaultCrystal",
+   "VaultIron"
+  ]
+ },
+ "GiantChain": {
+  "triangles": [
+   3120,
+   936
+  ],
+  "min": [
+   -0.38,
+   -0.38,
+   -16.43
+  ],
+  "max": [
+   0.38,
+   0.38,
+   0.09
+  ],
+  "materials": [
+   "VaultIron"
+  ]
+ },
+ "AetherRing": {
+  "triangles": [
+   10024,
+   3640
+  ],
+  "min": [
+   -8.14,
+   -8.0,
+   -1.01
+  ],
+  "max": [
+   8.11,
+   8.27,
+   1.42
+  ],
+  "materials": [
+   "VaultMasonryDark",
+   "VaultBronze",
+   "VaultMasonry",
+   "VaultCrystal"
+  ]
+ },
+ "Banner_A": {
+  "triangles": [
+   2028,
+   512
+  ],
+  "min": [
+   -0.92,
+   -0.22,
+   3.74
+  ],
+  "max": [
+   0.92,
+   0.07,
+   6.29
+  ],
+  "materials": [
+   "VaultCloth",
+   "VaultClothTrim",
+   "VaultIron",
+   "VaultBronze"
+  ]
+ },
+ "Banner_B": {
+  "triangles": [
+   2028,
+   512
+  ],
+  "min": [
+   -0.79,
+   -0.22,
+   4.0
+  ],
+  "max": [
+   0.79,
+   0.07,
+   6.29
+  ],
+  "materials": [
+   "VaultCloth",
+   "VaultClothTrim",
+   "VaultIron",
+   "VaultBronze"
+  ]
+ },
+ "Crystals_A": {
+  "triangles": [
+   1304,
+   310
+  ],
+  "min": [
+   -0.35,
+   -0.33,
+   -0.12
+  ],
+  "max": [
+   0.38,
+   0.33,
+   0.93
+  ],
+  "materials": [
+   "VaultCrystal",
+   "VaultRock"
+  ]
+ },
+ "Crystals_B": {
+  "triangles": [
+   1202,
+   258
+  ],
+  "min": [
+   -0.34,
+   -0.37,
+   -0.12
+  ],
+  "max": [
+   0.33,
+   0.34,
+   0.82
+  ],
+  "materials": [
+   "VaultCrystal",
+   "VaultRock"
+  ]
+ },
+ "Crystals_C": {
+  "triangles": [
+   1352,
+   384
+  ],
+  "min": [
+   -0.46,
+   -0.43,
+   -0.17
+  ],
+  "max": [
+   0.32,
+   0.34,
+   1.0
+  ],
+  "materials": [
+   "VaultCrystal",
+   "VaultRock"
+  ]
+ },
+ "Rubble_A": {
+  "triangles": [
+   2104,
+   238
+  ],
+  "min": [
+   -0.57,
+   -0.5,
+   -0.07
+  ],
+  "max": [
+   0.73,
+   0.04,
+   0.22
+  ],
+  "materials": [
+   "VaultRock",
+   "VaultMasonryDark",
+   "VaultMasonry"
+  ]
+ },
+ "Rubble_B": {
+  "triangles": [
+   1592,
+   180
+  ],
+  "min": [
+   -0.82,
+   -0.47,
+   -0.07
+  ],
+  "max": [
+   0.74,
+   0.04,
+   0.2
+  ],
+  "materials": [
+   "VaultMasonry",
+   "VaultRock",
+   "VaultMasonryDark"
+  ]
+ },
+ "Cliff_1": {
+  "triangles": [
+   7999,
+   2400,
+   650
+  ],
+  "min": [
+   -4.51,
+   -3.29,
+   -4.55
+  ],
+  "max": [
+   4.57,
+   3.42,
+   17.56
+  ],
+  "materials": [
+   "VaultRock"
+  ]
+ },
+ "Cliff_2": {
+  "triangles": [
+   8000,
+   2399,
+   649
+  ],
+  "min": [
+   -5.3,
+   -3.18,
+   -4.51
+  ],
+  "max": [
+   4.48,
+   2.84,
+   17.97
+  ],
+  "materials": [
+   "VaultRock"
+  ]
+ },
+ "Cliff_3": {
+  "triangles": [
+   8000,
+   2400,
+   649
+  ],
+  "min": [
+   -4.56,
+   -3.18,
+   -4.55
+  ],
+  "max": [
+   4.62,
+   3.06,
+   17.15
+  ],
+  "materials": [
+   "VaultRock"
+  ]
+ },
+ "Cliff_4": {
+  "triangles": [
+   7999,
+   2400,
+   650
+  ],
+  "min": [
+   -5.03,
+   -3.72,
+   -4.51
+  ],
+  "max": [
+   4.28,
+   3.3,
+   16.41
+  ],
+  "materials": [
+   "VaultRock"
+  ]
+ },
+ "Stalactite_A": {
+  "triangles": [
+   3000,
+   900,
+   260
+  ],
+  "min": [
+   -2.04,
+   -1.84,
+   -9.4
+  ],
+  "max": [
+   2.07,
+   1.33,
+   1.46
+  ],
+  "materials": [
+   "VaultRock"
+  ]
+ },
+ "Stalactite_B": {
+  "triangles": [
+   3000,
+   900,
+   260
+  ],
+  "min": [
+   -2.49,
+   -1.11,
+   -7.12
+  ],
+  "max": [
+   3.49,
+   2.21,
+   1.54
+  ],
+  "materials": [
+   "VaultRock"
+  ]
+ },
+ "CavernCeiling": {
+  "triangles": 7888,
+  "min": [
+   16.82,
+   9.19,
+   -9.19
+  ],
+  "max": [
+   46.0,
+   44.0,
+   28.15
+  ],
+  "materials": [
+   "VaultRock"
+  ]
+ }
+}
