@@ -1,5 +1,39 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-9148355992050611346
+MonoBehaviour:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 558a8e2b6826cf840aae193990ba9f2e, type: 3}
+  m_Name: ShadowsMidtonesHighlights
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.ShadowsMidtonesHighlights
+  active: 1
+  shadows:
+    m_OverrideState: 1
+    m_Value: {x: 0.9, y: 0.98, z: 1.1, w: 0}
+  midtones:
+    m_OverrideState: 1
+    m_Value: {x: 1, y: 1, z: 1.01, w: 0}
+  highlights:
+    m_OverrideState: 1
+    m_Value: {x: 1.07, y: 1, z: 0.94, w: 0}
+  shadowsStart:
+    m_OverrideState: 1
+    m_Value: 0
+  shadowsEnd:
+    m_OverrideState: 1
+    m_Value: 0.28
+  highlightsStart:
+    m_OverrideState: 1
+    m_Value: 0.5
+  highlightsEnd:
+    m_OverrideState: 1
+    m_Value: 1
 --- !u!114 &-5390689886817474001
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -21,7 +55,7 @@ MonoBehaviour:
     m_Value: 0.9
   intensity:
     m_OverrideState: 1
-    m_Value: 0.9
+    m_Value: 1.6
   scatter:
     m_OverrideState: 0
     m_Value: 0.7
@@ -30,7 +64,7 @@ MonoBehaviour:
     m_Value: 65472
   tint:
     m_OverrideState: 1
-    m_Value: {r: 0.7, g: 0.9, b: 1, a: 1}
+    m_Value: {r: 0.88, g: 0.96, b: 1, a: 1}
   highQualityFiltering:
     m_OverrideState: 0
     m_Value: 0
@@ -67,6 +101,7 @@ MonoBehaviour:
   - {fileID: 573332693269150994}
   - {fileID: 591877791040218430}
   - {fileID: -5390689886817474001}
+  - {fileID: -9148355992050611346}
 --- !u!114 &573332693269150994
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -82,19 +117,19 @@ MonoBehaviour:
   active: 1
   postExposure:
     m_OverrideState: 1
-    m_Value: 0.3
+    m_Value: 0.7
   contrast:
     m_OverrideState: 1
-    m_Value: 8
+    m_Value: 12
   colorFilter:
     m_OverrideState: 1
-    m_Value: {r: 0.85, g: 0.95, b: 1, a: 1}
+    m_Value: {r: 0.96, g: 0.99, b: 1, a: 1}
   hueShift:
     m_OverrideState: 0
     m_Value: 0
   saturation:
     m_OverrideState: 1
-    m_Value: -2
+    m_Value: 2
 --- !u!114 &591877791040218430
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -116,7 +151,7 @@ MonoBehaviour:
     m_Value: {x: 0.5, y: 0.5}
   intensity:
     m_OverrideState: 1
-    m_Value: 0.3
+    m_Value: 0.28
   smoothness:
     m_OverrideState: 1
     m_Value: 0.45
@@ -138,7 +173,7 @@ MonoBehaviour:
   active: 1
   temperature:
     m_OverrideState: 1
-    m_Value: -18
+    m_Value: -6
   tint:
     m_OverrideState: 1
-    m_Value: 4
+    m_Value: 2

@@ -21,7 +21,7 @@ MonoBehaviour:
     m_Value: 0.9
   intensity:
     m_OverrideState: 1
-    m_Value: 0.8
+    m_Value: 1.5
   scatter:
     m_OverrideState: 0
     m_Value: 0.7
@@ -30,7 +30,7 @@ MonoBehaviour:
     m_Value: 65472
   tint:
     m_OverrideState: 1
-    m_Value: {r: 1, g: 0.85, b: 0.65, a: 1}
+    m_Value: {r: 1, g: 0.95, b: 0.88, a: 1}
   highQualityFiltering:
     m_OverrideState: 0
     m_Value: 0
@@ -67,6 +67,7 @@ MonoBehaviour:
   - {fileID: 4511427419817044037}
   - {fileID: 635341150769515548}
   - {fileID: -1075975231319842575}
+  - {fileID: 6301888125407524291}
 --- !u!114 &635341150769515548
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -88,7 +89,7 @@ MonoBehaviour:
     m_Value: {x: 0.5, y: 0.5}
   intensity:
     m_OverrideState: 1
-    m_Value: 0.22
+    m_Value: 0.24
   smoothness:
     m_OverrideState: 1
     m_Value: 0.45
@@ -110,19 +111,19 @@ MonoBehaviour:
   active: 1
   postExposure:
     m_OverrideState: 1
-    m_Value: 0.2
+    m_Value: 0.55
   contrast:
     m_OverrideState: 1
-    m_Value: 8
+    m_Value: 13
   colorFilter:
     m_OverrideState: 1
-    m_Value: {r: 1, g: 0.96, b: 0.9, a: 1}
+    m_Value: {r: 1, g: 0.975, b: 0.93, a: 1}
   hueShift:
     m_OverrideState: 0
     m_Value: 0
   saturation:
     m_OverrideState: 1
-    m_Value: 8
+    m_Value: 12
 --- !u!114 &6017169362070719247
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -138,7 +139,41 @@ MonoBehaviour:
   active: 1
   temperature:
     m_OverrideState: 1
-    m_Value: 18
+    m_Value: 9
   tint:
     m_OverrideState: 1
     m_Value: 0
+--- !u!114 &6301888125407524291
+MonoBehaviour:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 558a8e2b6826cf840aae193990ba9f2e, type: 3}
+  m_Name: ShadowsMidtonesHighlights
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.ShadowsMidtonesHighlights
+  active: 1
+  shadows:
+    m_OverrideState: 1
+    m_Value: {x: 0.9, y: 1, z: 1.1, w: 0}
+  midtones:
+    m_OverrideState: 1
+    m_Value: {x: 1.01, y: 1, z: 0.98, w: 0}
+  highlights:
+    m_OverrideState: 1
+    m_Value: {x: 1.07, y: 1, z: 0.92, w: 0}
+  shadowsStart:
+    m_OverrideState: 1
+    m_Value: 0
+  shadowsEnd:
+    m_OverrideState: 1
+    m_Value: 0.28
+  highlightsStart:
+    m_OverrideState: 1
+    m_Value: 0.5
+  highlightsEnd:
+    m_OverrideState: 1
+    m_Value: 1
