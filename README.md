@@ -27,6 +27,7 @@ The science-fantasy mission is to defeat the guardian, awaken the Core, seal the
 | Vault Hound | Two coordinated hunters inside the security-wing holding rooms. Clearing the loading-court enemies opens their gates and releases the pair. Faster deployment/pursuit and an 18-section defeat breakup effect. See [integration](Docs/IS/AgentDesign/SawanIS/MainMap/INTEGRATION.md). |
 | Rift Warden | Final boss with destructible arms, an exposed-core stage, close rear teleports, attack effects and a death sequence. |
 | Mission flow | Title menu, skippable introduction, pause/controls, objectives, defeat/retry, portal extraction, victory and replay. |
+| Presentation | Foot-planted movement, rune-typing screens and HUD, footsteps, agent voices, cave ambience and layered music. See the [report](Docs/GV/LevelDesign/Reports/MotionScreensSound/README.md). |
 
 The carbine has a **20-shot energy cell, unlimited reserve energy and a 2.2-second recharge**. Emptying the cell still requires reloading; unlimited reserve does not allow continuous firing. [LocalMagazine.cs](Assets/Scripts/Player/Combat/LocalMagazine.cs) controls those rules.
 
@@ -77,6 +78,7 @@ Reopen Unity and the main scene. If Git refuses the update or reports conflicts,
 | Q | Place a sound decoy, with a cooldown |
 | Escape | Pause/resume, or return from the controls screen |
 | Backspace | Restart the mission with a fresh scene |
+| F6 | Show or hide the frame rate |
 
 The menu and ending lock combat input. Destroying Rift Warden's exposed core starts the ending once, restores the gate, extracts Arc and Relay, and displays the victory screen. Play Again and defeat retry reload a fresh mission.
 
